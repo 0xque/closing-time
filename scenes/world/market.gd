@@ -5,6 +5,7 @@ const Player = preload("res://scenes/world/inspection_player.gd")
 const RetroEffect = preload("res://scenes/world/retro_effects.gd")
 const RetroMaterials = preload("res://scenes/world/retro_material_style.gd")
 const CoolerAisle = preload("res://scenes/world/cooler_aisle.gd")
+const MarketFixtures = preload("res://scenes/world/market_fixtures.gd")
 var cooler: CoolerAisle
 var player: CharacterBody3D
 var capture_mode := false
@@ -23,6 +24,7 @@ func _ready() -> void:
 			var instance := scene.instantiate()
 			add_child(instance)
 			RetroMaterials.apply_nearest_filter(instance)
+	add_child(MarketFixtures.new())
 	add_child(OriginalExterior.new())
 	build_original_props()
 	build_collisions()
