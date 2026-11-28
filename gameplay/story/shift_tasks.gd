@@ -87,6 +87,7 @@ func make_bag(actor: Node) -> bool:
 	if bag_made or actor.held != null:
 		return false
 	bag_made = true
+	_bin.liner.visible = false
 	var bag := game.spawn_product("trash_bag", null)
 	actor.pick_up(bag)
 	trash_bagged.emit()
@@ -123,13 +124,16 @@ func place_bag(product: Product) -> bool:
 	if bag_placed or product.product_id != "trash_bag":
 		return false
 	bag_placed = true
-	product.place_at(Vector3(BAG_SPOT.x - 0.12, 0.0, BAG_SPOT.z), 0.4)
-	product.enabled = false
-	_placed.append(product)
+	_set_bag_on_mark(product)
 	trash_placed.emit()
 	if game.interactor != null:
 		game.interactor.message.emit("Bag left at the TRASH PICKUP mark. Checklist updated.")
 	return true
+
+func _set_bag_on_mark(product: Product) -> void:
+	product.place_at(BAG_SPOT + Vector3(-0.12, 0.015, 0), 0.4)
+	product.enabled = false
+	_placed.append(product)
 
 func _build_latch() -> void:
 	var lever_base := LatchLever.new()
@@ -188,7 +192,7 @@ func reset() -> void:
 		latch_unlocked.emit()
 	_lever.rotation.z = 0.0
 	_key.rotation.z = 0.0
-	_bin.show_bag()
+	_bin.liner.visible = true
 
 ## Put the chores back as they were at a checkpoint (shelves stocked, bag out, latch locked).
 func restore(filled_count: int, bag_out: bool, latch_on: bool) -> void:
@@ -200,7 +204,8 @@ func restore(filled_count: int, bag_out: bool, latch_on: bool) -> void:
 	if bag_out:
 		bag_made = true
 		bag_placed = true
-		_bin._stub.visible = false
+		_bin.liner.visible = false
+		_set_bag_on_mark(game.spawn_product("trash_bag", null))
 	if latch_on:
 		latch_is_lifted = true
 		locked = true
@@ -311,91 +316,17 @@ class RestockSlot extends Interactable:
 
 class TrashBin extends Interactable:
 	var tasks: ShiftTasks
-	var _stub: Node3D
+	var liner: Node3D
 	func _init() -> void:
 		super()
 		display_name = "the trash bag"
 		verb = "Tie off"
 		description = "The bin by the counter. Full again."
 	func build() -> void:
-		var body := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.2
-		cyl.bottom_radius = 0.17
-		cyl.height = 0.62
-		cyl.radial_segments = 16
-		body.mesh = cyl
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.19, 0.22, 0.19)
-		m.roughness = 0.88
-		body.material_override = m
-		body.position.y = 0.31
-		add_child(body)
-		var rim := MeshInstance3D.new()
-		var rim_mesh := CylinderMesh.new()
-		rim_mesh.top_radius = 0.215
-		rim_mesh.bottom_radius = 0.215
-		rim_mesh.height = 0.045
-		rim_mesh.radial_segments = 16
-		rim.mesh = rim_mesh
-		rim.position.y = 0.61
-		rim.material_override = _bin_material(Color(0.29, 0.31, 0.27))
-		add_child(rim)
-		var liner := MeshInstance3D.new()
-		var liner_mesh := CylinderMesh.new()
-		liner_mesh.top_radius = 0.185
-		liner_mesh.bottom_radius = 0.15
-		liner_mesh.height = 0.49
-		liner_mesh.radial_segments = 12
-		liner.mesh = liner_mesh
-		liner.position.y = 0.39
-		liner.material_override = _bin_material(Color(0.34, 0.35, 0.31))
-		add_child(liner)
-		for i in range(10):
-			var rib := MeshInstance3D.new()
-			var rib_mesh := BoxMesh.new()
-			rib_mesh.size = Vector3(0.012, 0.43, 0.025)
-			rib.mesh = rib_mesh
-			rib.position = Vector3(0, 0.31, 0.174)
-			rib.rotation.y = TAU * float(i) / 10.0
-			rib.material_override = _bin_material(Color(0.25, 0.28, 0.24))
-			add_child(rib)
-		_stub = Node3D.new()
-		_stub.name = "Tied bag in bin"
-		var puff := SphereMesh.new()
-		puff.radius = 0.16
-		puff.height = 0.34
-		puff.radial_segments = 10
-		puff.rings = 5
-		var bag := StandardMaterial3D.new()
-		bag.albedo_color = Color(0.2, 0.21, 0.2)
-		bag.roughness = 0.9
-		var sack := MeshInstance3D.new()
-		sack.mesh = puff
-		sack.material_override = bag
-		sack.scale = Vector3(1.05, 0.85, 0.85)
-		_stub.add_child(sack)
-		var neck := MeshInstance3D.new()
-		var neck_mesh := CylinderMesh.new()
-		neck_mesh.top_radius = 0.025
-		neck_mesh.bottom_radius = 0.065
-		neck_mesh.height = 0.12
-		neck_mesh.radial_segments = 8
-		neck.mesh = neck_mesh
-		neck.position.y = 0.17
-		neck.material_override = bag
-		_stub.add_child(neck)
-		var knot := MeshInstance3D.new()
-		var knot_mesh := SphereMesh.new()
-		knot_mesh.radius = 0.035
-		knot_mesh.height = 0.06
-		knot_mesh.radial_segments = 8
-		knot.mesh = knot_mesh
-		knot.position.y = 0.24
-		knot.material_override = _bin_material(Color(0.31, 0.32, 0.29))
-		_stub.add_child(knot)
-		_stub.position.y = 0.65
-		add_child(_stub)
+		var cabinet := preload("res://assets/models/trash/indoor_bin.glb").instantiate() as Node3D
+		cabinet.rotation.y = PI / 2
+		add_child(cabinet)
+		liner = cabinet.find_child("LinerCuff", true, false)
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = Vector3(0.44, 0.8, 0.44)
@@ -410,13 +341,6 @@ class TrashBin extends Interactable:
 		wall_shape.position.y = 0.4
 		wall.add_child(wall_shape)
 		add_child(wall)
-	func _bin_material(color: Color) -> StandardMaterial3D:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.roughness = 0.9
-		return material
-	func show_bag() -> void:
-		_stub.visible = true
 	func can_interact(actor: Node) -> bool:
 		return not tasks.bag_made and actor.held == null
 	func blocked_reason(actor: Node) -> String:
@@ -424,8 +348,7 @@ class TrashBin extends Interactable:
 			return ""
 		return "Hands full"
 	func interact(actor: Node) -> void:
-		if tasks.make_bag(actor):
-			_stub.visible = false
+		tasks.make_bag(actor)
 		interacted.emit(actor)
 
 class BagSpot extends Interactable:

@@ -149,8 +149,9 @@ func _check_rest_of_shift(shift: ProductionShift) -> void:
 	shift._use("cash_drop_done")
 	check(game.interactor.held == null and shift.progress.events.has("cash_drop_done"),"cash deposited")
 	await _read_desk_records(shift)
-	if game.shift.make_bag(game.interactor):
-		game.shift.place_bag(game.interactor.release_held())
+	await do_trash()
+	check(shift.progress.events.has("trash_done") and game.interactor.held == null,
+		"checkout bin and rear pickup rays finish the closing trash run")
 	game.shift.lift_latch()
 	game.shift.turn_key()
 	check(await _sale("ruth"),"Ruth paid and left")
@@ -270,6 +271,10 @@ func _check_checkpoint_restore(shift: ProductionShift) -> void:
 	check(game.load_checkpoint(saved), "closing-time checkpoint restores production and threat")
 	check(game.director.production.progress.current_id() == "escape" and game.director.threat.active, "restore resumes at the finale with threat active")
 	check(game.director.production.progress.discoveries.has("training_binder") and game.director.production.progress.discoveries.has("dina_statement"), "restore retains binder and Dina corroboration")
+	var marked_bags := game.shift._placed.filter(func(item: Product) -> bool:
+		return item.product_id == "trash_bag" and not item.enabled and item.global_position.distance_to(ShiftTasks.BAG_SPOT) < .2)
+	check(marked_bags.size() == 1 and not game.shift._bin.liner.visible,
+		"checkpoint restores one tied bag on the rear mark and the empty bin")
 	game.director.threat.end("caught")
 	check(game.director.production.progress.outcome == "caught", "caught signal records production outcome")
 	check(game.flow.press("retry"), "the caught card exposes retry")

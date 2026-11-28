@@ -84,11 +84,11 @@ func _build_lot() -> void:
 		_box(self,point+Vector3(0,.18,0),Vector3(.38,.5,.38),concrete)
 		_box(self,point+Vector3(0,2.75,0),Vector3(.12,5.5,.12),steel)
 		_box(self,point+Vector3(0,5.5,-.5),Vector3(.34,.12,1.15),steel)
-	var dumpster := _mat(Color("#444b3e"))
-	_box(self,Vector3(10.5,.65,-3.7),Vector3(1.4,1.3,2),dumpster)
-	_box(self,Vector3(10.5,1.33,-3.7),Vector3(1.5,.13,2.08),steel)
-	for z in [-4.45,-3.95,-3.45,-2.95]:
-		_box(self,Vector3(9.78,.65,z),Vector3(.07,1.10,.09),steel)
+	# The market's collision manifest already supplies the hopper's box.
+	var dumpster := preload("res://assets/models/trash/steel_dumpster.glb").instantiate() as Node3D
+	dumpster.position = Vector3(10.5, -.02, -3.7)
+	dumpster.rotation.y = PI / 2
+	add_child(dumpster)
 
 func _fence(a: Vector3,b: Vector3,material: Material) -> void:
 	var length := a.distance_to(b)
