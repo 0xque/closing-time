@@ -59,3 +59,7 @@ The Apartment carpet, plaid atlas, plaster, and rug and the Route 9 wet asphalt 
 ### Evan's desk records
 
 The project-original notebook, ledger and open training binder in `assets/models/evidence/` share the opaque 512 × 512 `records.png` atlas. Rebuild them with `python3 tools/evidence/generate.py` (Pillow). The generator uses the existing Marlow glyph masks, named deterministic surface seeds, and titles and excerpts from `production_story.json`. Dimensions are in metres. The notebook has 532 triangles, the ledger 160, and the binder 683. Each uses one aiming box. The notebook cover turns around the wire binding and the folded duplicate slides out of the binder pocket. Handling uses the project's synthesized paper and card takes.
+
+## Trash run
+
+The checkout bin, tied liner and steel dumpster in `assets/models/trash/` share one original 256 × 256 albedo atlas. Board 05 informed the bin and bag silhouettes. The dumpster has two lids with separate rear hinge pivots. Rebuild the three GLBs and their atlas with `python3 tools/trash/generate.py` (Pillow).
