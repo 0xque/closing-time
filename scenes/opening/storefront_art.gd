@@ -6,7 +6,6 @@ const ASPHALT = preload("res://assets/materials/opening/route9_night_asphalt.png
 const PLASTER = preload("res://assets/models/exterior_plaster.png")
 const BRICK = preload("res://assets/models/shell_brick.png")
 const FONT = preload("res://assets/fonts/original/marlow.fnt")
-const GLYPH_ATLAS = preload("res://assets/fonts/original/marlow.png")
 # Ink cells from the project's original Marlow Terminal BMFont, in atlas pixels.
 const SIGN_CELLS := {
 	"M": Rect2(104,20,5,7),
@@ -62,6 +61,7 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 	var hardware := MeshArt.new()
 	var lens := MeshArt.new()
 	var width := 12.34
+	var glyph_atlas := ImageTexture.create_from_image(FONT.get_texture_image(0, Vector2i(FONT.fixed_size, 0), 0))
 	var word_break := label.text.find("  ")
 	for index in label.text.length():
 		var glyph := label.text.substr(index,1)
@@ -76,7 +76,7 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 		var cell: Rect2 = SIGN_CELLS.get(glyph,Rect2())
 		if not cell.has_area():
 			continue
-		var size := Vector2(GLYPH_ATLAS.get_size())
+		var size := Vector2(glyph_atlas.get_size())
 		var atlas_uv := Rect2(cell.position/size,cell.size/size)
 		var ink_origin := center+Vector3(-GLYPH_METRES*.5,GLYPH_METRES,.074)
 		var right := Vector3.RIGHT*cell.size.x*GLYPH_METRES*.5
@@ -92,7 +92,7 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 	enamel.emission_energy_multiplier = .18 if distant else .23
 	caps.attach(parent,"Marlow enamel channel letters",enamel)
 	# Preserve the individual letter plates while drawing all 14 glyphs together.
-	var ink := MeshArt.material(GLYPH_ATLAS)
+	var ink := MeshArt.material(glyph_atlas)
 	ink.albedo_color = Color("#f0dfbc") if not distant else Color("#d7bc95")
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

@@ -148,7 +148,7 @@ func _check_rest_of_shift(shift: ProductionShift) -> void:
 	check(game.interactor.held != null,"envelope is held")
 	shift._use("cash_drop_done")
 	check(game.interactor.held == null and shift.progress.events.has("cash_drop_done"),"cash deposited")
-	shift._use("training_binder")
+	await _read_desk_records(shift)
 	if game.shift.make_bag(game.interactor):
 		game.shift.place_bag(game.interactor.release_held())
 	game.shift.lift_latch()
@@ -182,6 +182,31 @@ func _check_rest_of_shift(shift: ProductionShift) -> void:
 	await _check_production_outcomes(shift)
 	await _check_checkpoint_restore(shift)
 	await _check_blackout_exit(shift, outage)
+
+func _read_desk_records(shift: ProductionShift) -> void:
+	var before := shift.snapshot()
+	var events: Array[String] = []
+	var observe := func(id: String): events.append(id)
+	shift.progress.event_recorded.connect(observe)
+	for id in ["evan_notebook", "ledger_copy", "training_binder"]:
+		var book = shift.spots[id].node
+		await aim(Vector3(7.12, .0, -4.47), book.global_position + Vector3.UP * .016)
+		check(game.interactor.focus == book and game.interactor.current_prompt().text == "Read " + book.display_name,
+			"desk ray and canonical prompt for " + id)
+		check(game.interactor.interact() and game.interactor.inspect(), "read and reread " + id)
+		check(events.count(id) == 1 and shift.journal.entries.text.contains(shift.progress.evidence[id].text),
+			"one discovery and the full transcript for " + id)
+		check(book.voice.stream != null, "handling foley for " + id)
+	shift.progress.event_recorded.disconnect(observe)
+	var notebook = shift.spots.evan_notebook.node
+	var binder = shift.spots.training_binder.node
+	check(await wait_until(func(): return notebook.moving_part.rotation.z > 3.0 and binder.moving_part.position.z < 0, 3),
+		"cover open and folded duplicate exposed")
+	var read := shift.snapshot()
+	check(game.director.restore_production(before) and is_zero_approx(notebook.moving_part.rotation.z)
+		and binder.moving_part.position.z > 0, "earlier closing checkpoint resets both physical reveals")
+	check(game.director.restore_production(read) and notebook.moving_part.rotation.z > 3.0
+		and binder.moving_part.position.z < 0, "discovered checkpoint restores both physical reveals")
 
 func _check_production_archive(shift: ProductionShift) -> void:
 	var cctv := game.security.cctv
@@ -268,6 +293,7 @@ func _check_blackout_exit(shift: ProductionShift, outage: Dictionary) -> void:
 	player.global_position = Vector3(7.5, .05, 8.2)
 	await _settle()
 	check(shift.progress.outcome.is_empty(), "a position away from the front exit does not validate escape")
+	var steps_before := game.soundscape.steps_taken
 	player.enabled = true
 	door.snap(false)
 	await aim(Vector3(1.7, .05, 4.82), Vector3(2.24, 1.35, 5.99))
@@ -279,6 +305,9 @@ func _check_blackout_exit(shift: ProductionShift, outage: Dictionary) -> void:
 	walk.physical_keycode = KEY_W
 	walk.pressed = true
 	Input.parse_input_event(walk)
+	check(await wait_until(func(): return player.global_position.z > 6.2, 5), "walk across the dark threshold")
+	check(game.soundscape.steps_taken > steps_before and game.soundscape._rain.playing,
+		"rain and walking foley continue on the unpowered escape route")
 	check(await wait_until(func(): return shift.progress.outcome == "escaped", 6), "walking out during the blackout reaches the escape ending")
 	walk.pressed = false
 	Input.parse_input_event(walk)

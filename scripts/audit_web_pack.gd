@@ -13,6 +13,8 @@ const FORBIDDEN := [
 const REQUIRED := [
 	"scenes/world/market_root.tscn", "scenes/apartment/apartment.tscn", "scenes/route9/route9.tscn",
 	"gameplay/story/data/production_story.json", "gameplay/dialogue/data/production_dialogue.json",
+	"assets/models/evidence/evan_notebook.glb", "assets/models/evidence/ledger_copy.glb",
+	"assets/models/evidence/training_binder.glb", "assets/models/evidence/records.png",
 	"assets/fonts/original/marlow.fnt", "assets/models/opening/route9_wagon.glb",
 	"assets/models/cooler_aisle.glb", "assets/models/characters/original/jamie_lod0.glb",
 	"assets/models/characters/original/leon_lod0.glb", "assets/story/dvr/rear-hall-0.png",

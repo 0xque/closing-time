@@ -55,3 +55,7 @@ Historical imported assets listed above remain in the repository and may still b
 ### Apartment, Route 9, and Marlow night-shift visual pass
 
 The Apartment carpet, plaid atlas, plaster, and rug and the Route 9 wet asphalt and Marlow enamel tiles are new deterministic original source textures. Run `python tools/opening/reference_textures.py` (Pillow) to regenerate them. The shaped bedding, chair/overshirt, notebook board and task lighting are authored in `scenes/apartment/apartment_art.gd`. The revised wagon model and vinyl/instrument atlas are regenerated together with `python tools/opening/wagon.py`; its geometry keeps the original animated mounting points and shares the same model with the market lot. The delineators and enamel signage are static batched meshes. The owner's three concept PNGs guided this work but none of their pixels were added to the project.
+
+### Evan's desk records
+
+The project-original notebook, ledger and open training binder in `assets/models/evidence/` share the opaque 512 × 512 `records.png` atlas. Rebuild them with `python3 tools/evidence/generate.py` (Pillow). The generator uses the existing Marlow glyph masks, named deterministic surface seeds, and titles and excerpts from `production_story.json`. Dimensions are in metres. The notebook has 532 triangles, the ledger 160, and the binder 683. Each uses one aiming box. The notebook cover turns around the wire binding and the folded duplicate slides out of the binder pocket. Handling uses the project's synthesized paper and card takes.

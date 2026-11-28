@@ -15,6 +15,11 @@ func _run() -> void:
 	root.add_child(world)
 	await process_frame
 	world.gameplay.flow.hide_all()
+	world.gameplay.flow.persist_settings = false
+	world.gameplay.flow.settings.reduced_flashes = false
+	world.gameplay.flow.apply_settings()
+	for frame in 4:
+		await physics_frame
 	var look = world.get_node("FearsLook")
 	var sound = world.ambient_dread
 	var power = world.gameplay.security.power
@@ -39,9 +44,17 @@ func _run() -> void:
 		check(is_equal_approx(source.volume_db, float(sound._room_tone_base[source])-28.0), "compressor settles into quiet interval")
 	power.flip("main", false)
 	look._process(0.1)
+	var office_lamp: Light3D
+	for lamp in power.store_lights:
+		if lamp.position.distance_to(Vector3(6.9,2.84,-4.0)) < .08:
+			office_lamp = lamp
+	check(office_lamp != null and is_zero_approx(office_lamp.light_energy), "office practical cuts out")
+	check(sound._hum.stream_paused and world.gameplay.soundscape._rain.playing,
+		"outage pauses the electrical hum while rain continues")
 	var paused_states := {}
 	for source in sound._room_tone_base:
 		paused_states[source] = source.stream_paused
+		check(source.stream_paused, "outage pauses the refrigerator")
 	sound._update_compressor(3.0)
 	check(is_zero_approx(look._flicker_light.light_energy), "atmosphere cannot relight a tripped circuit")
 	for source in sound._room_tone_base:
