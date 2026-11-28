@@ -210,7 +210,7 @@ func build_original_props() -> void:
 		["desk", Vector3(7.6, 0, -5.25), 0.0],
 		["chair", Vector3(7.38, 0, -3.92), PI + .62],
 		["crt", Vector3(7.9, .77, -5.43), 0.0],
-		["computer", Vector3(7.35, .77, -5.38), 0.0],
+		["computer", Vector3(8.245, .77, -5.38), 0.0],
 		["keyboard", Vector3(7.9, .77, -4.96), 0.0],
 		["phone", Vector3(6.92, .77, -5.1), 0.0],
 		["mug", Vector3(-8.02, .96, .15), 0.0],

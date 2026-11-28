@@ -1,6 +1,7 @@
 class_name ProductionShift
 extends Node
 
+const DeskRecord := preload("res://gameplay/story/desk_record.gd")
 const COOLER_ROWS := {"cooler_row_a": [true, true, true, true],
 	"cooler_row_b": [true, false, true, true], "cooler_row_c": [true, true, true, true]}
 const MARLOW_FONT := preload("res://assets/fonts/original/marlow.fnt")
@@ -84,7 +85,7 @@ func _record(id: String) -> bool:
 	var task_id: String = {"handover":"handover","routine":"routine","closing":"closing_shift"}.get(progress.current_id(),"")
 	if not task_id.is_empty() and id in progress.chapters[progress.index].required:
 		game.tasks.complete_objective(task_id,id)
-	_refresh_spots()
+	_refresh_spots(id)
 	_maybe_advance()
 	return true
 
@@ -216,9 +217,9 @@ func _build_spots() -> void:
 		"owner_circular":[Vector3(5.17,1.60,-3.65),true],
 		"termination_notice":[Vector3(8.18,.80,-5.02),false],
 		"missing_notice":[Vector3(-8.65,1.75,5.86),true],
-		"evan_notebook":[Vector3(6.78,.81,-4.92),false],
-		"ledger_copy":[Vector3(7.15,.81,-5.13),false],
-		"training_binder":[Vector3(7.03,.83,-4.82),false],
+		"evan_notebook":[Vector3(7.258,.768,-4.982),false],
+		"ledger_copy":[Vector3(7.487,.768,-5.025),false],
+		"training_binder":[Vector3(7.226,.768,-5.443),false],
 		"key_log":[Vector3(5.35,1.2,-3.11),true],
 		"arthur_message":[Vector3(8.43,.80,-4.92),false],
 		"maintenance_log":[Vector3(4.58,1.35,-4.82),true]
@@ -239,10 +240,21 @@ func _build_cooler_row(row: String, position: Vector3, facing: Array) -> void:
 	add_child(stock)
 
 func _add_spot(id: String, chapter: String, title: String, pos: Vector3, color: Color, vertical := false) -> void:
-	var spot := Interactable.new()
+	var spot: Interactable = DeskRecord.new() if DeskRecord.MODELS.has(id) else Interactable.new()
 	spot.display_name = title
 	spot.verb = "Read" if progress.evidence.has(id) else "Check"
 	spot.description = ""
+	if spot is DeskRecord:
+		spot.build(id)
+	else:
+		_build_paper(spot, id, title, color, vertical)
+	spot.position = pos
+	spot.interacted.connect(func(_actor): _use(id))
+	spot.inspected.connect(func(_actor): _use(id))
+	game.world.add_child(spot)
+	spots[id] = {"node":spot,"chapter":chapter}
+
+func _build_paper(spot: Interactable, id: String, title: String, color: Color, vertical: bool) -> void:
 	var size := Vector3(.20,.28,.045) if vertical else Vector3(.22,.035,.18)
 	if COOLER_ROWS.has(id):
 		size = Vector3(.58,.105,.02)
@@ -272,13 +284,8 @@ func _add_spot(id: String, chapter: String, title: String, pos: Vector3, color: 
 		if not vertical:
 			text_label.rotation.x = -PI/2
 		spot.add_child(text_label)
-	spot.position = pos
-	spot.interacted.connect(func(_actor): _use(id))
-	spot.inspected.connect(func(_actor): _use(id))
-	game.world.add_child(spot)
-	spots[id] = {"node":spot,"chapter":chapter}
 
-func _refresh_spots() -> void:
+func _refresh_spots(reveal_id := "") -> void:
 	for id in spots:
 		var row: Dictionary = spots[id]
 		var node: Interactable = row.node
@@ -287,6 +294,8 @@ func _refresh_spots() -> void:
 			available = false
 		node.visible = available
 		node.enabled = available
+		if node is DeskRecord and (reveal_id.is_empty() or id == reveal_id):
+			node.present(progress.discoveries.has(id), id == reveal_id)
 
 func _use(id: String) -> void:
 	if not spots.has(id) or spots[id].chapter != progress.current_id():
@@ -294,6 +303,9 @@ func _use(id: String) -> void:
 	if progress.evidence.has(id):
 		var clue: Dictionary = progress.evidence[id]
 		game.interactor.message.emit(clue.text)
+		var spot: Interactable = spots[id].node
+		if spot is DeskRecord:
+			spot.handle()
 		_record(id)
 		return
 	match id:
