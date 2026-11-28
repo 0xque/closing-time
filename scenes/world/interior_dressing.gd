@@ -1,12 +1,10 @@
 class_name InteriorDressing
 extends Node3D
-## Set dressing taken from the art references: wall stripe, cork board, convex mirror, notices, CLOSED sign.
-const RED := Color(0.5, 0.07, 0.06)
+## Set dressing taken from the art references: cork board, convex mirror, notices, CLOSED sign.
 const PAPER := Color(0.78, 0.74, 0.62)
 
 func _ready() -> void:
 	name = "InteriorDressing"
-	_build_stripe()
 	_build_cork_board()
 	_build_mirror()
 	_build_notices()
@@ -47,11 +45,6 @@ func _text(value: String, pos: Vector3, size: int, pixel: float, color: Color, r
 	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	add_child(label)
 	return label
-
-func _build_stripe() -> void:
-	var red := _mat(RED, 0.75)
-	_box(Vector3(0.03, 0.13, 11.7), Vector3(-8.875, 2.8, 0.0), red)
-	_box(Vector3(12.3, 0.13, 0.03), Vector3(-2.7, 2.8, -5.875), red)
 
 func _build_cork_board() -> void:
 	var origin := Vector3(-8.865, 1.62, -1.8)

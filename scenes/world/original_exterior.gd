@@ -3,7 +3,7 @@ extends Node3D
 
 const WagonArt = preload("res://scenes/opening/wagon_art.gd")
 const MeshArt = preload("res://scenes/opening/opening_mesh.gd")
-const ASPHALT = preload("res://assets/materials/opening/route9_night_asphalt.png")
+const ASPHALT = preload("res://assets/models/market_surfaces/damp_asphalt.tres")
 
 var materials: Dictionary = {}
 
@@ -38,15 +38,6 @@ func _box(parent: Node3D,at: Vector3,size: Vector3,material: Material,label := "
 	return node
 
 func _build_lot() -> void:
-	var asphalt := MeshArt.material(ASPHALT,.74)
-	asphalt.albedo_color = Color("#d7dddd")
-	asphalt.metallic_specular = .30
-	# Textured bounce from the canopy keeps asphalt diffuse legible between the
-	# individual pools, entirely on the real ground mesh.
-	asphalt.emission_enabled = true
-	asphalt.emission_texture = ASPHALT
-	asphalt.emission = Color("#494139")
-	asphalt.emission_energy_multiplier = .25
 	var paving := MeshArt.new()
 	# The one-metre grid gives low-tier vertex lighting enough samples for the lot's practical pools.
 	for x in range(-14, 14):
@@ -54,7 +45,7 @@ func _build_lot() -> void:
 			paving.quad(Vector3(x, -.12, z + 1), Vector3(x + 1, -.12, z + 1),
 				Vector3(x + 1, -.12, z), Vector3(x, -.12, z),
 				Rect2((x + 14) * .3125, (z - 6) * .3125, .3125, .3125))
-	paving.attach(self,"Parking_asphalt",asphalt)
+	paving.attach(self,"Parking_asphalt",ASPHALT)
 	var concrete := _mat(Color("#85837a"),.94,"res://assets/models/exterior_plaster.png")
 	concrete.uv1_scale = Vector3(4,4,4)
 	var ground := _mat(Color("#343c32"))
@@ -67,8 +58,6 @@ func _build_lot() -> void:
 	# The existing collision ramp rises 12 cm toward the sidewalk.
 	var ramp := _box(self,Vector3(1.7,-.09,8.525),Vector3(1.6,.05,1.25),concrete)
 	ramp.rotation.x = -.0957
-	for x in [-5.5,-2.5,.5]:
-		_box(self,Vector3(x,-.01,9.65),Vector3(1.6,.19,.16),concrete)
 	_parking_marks()
 	for x in [-8.5,8.5]:
 		_box(self,Vector3(x,1.6,7),Vector3(.16,3.2,.16),steel)

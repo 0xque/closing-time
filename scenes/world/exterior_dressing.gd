@@ -191,7 +191,7 @@ func _build_storefront_trim() -> void:
 	# Deeper façade faces wrap the glass that already owns collision; the entrance
 	# still uses the original two animated leaves, transom, threshold, and jamb.
 	var walls := MeshArt.new()
-	var brick := StoreArt.frontage_brick()
+	var brick := preload("res://assets/models/market_surfaces/red_masonry.tres")
 	walls.box(Vector3(-8.81,1.55,6.135),Vector3(.30,3.1,.29),Rect2(0,0,.3,3.1))
 	walls.box(Vector3(-6.39,1.55,6.135),Vector3(.27,3.1,.25),Rect2(0,0,.27,3.1))
 	walls.box(Vector3(.680,1.55,6.120),Vector3(.24,3.1,.27),Rect2(0,0,.24,3.1))
@@ -203,8 +203,7 @@ func _build_storefront_trim() -> void:
 	walls.attach(self,"Raised brick window piers lintel and skirt",brick)
 
 	var sills := MeshArt.new()
-	var concrete := MeshArt.material(StoreArt.PLASTER)
-	concrete.albedo_color = Color("#c8b8a1")
+	var concrete := preload("res://assets/models/market_surfaces/canopy_concrete.tres")
 	for pair in [[-7.60,2.03],[-2.87,6.57],[3.18,.91]]:
 		sills.box(Vector3(pair[0],.608,6.147),Vector3(pair[1],.093,.33),Rect2(0,0,pair[1],.32))
 	sills.box(Vector3(-7.58,1.135,6.281),Vector3(1.92,.075,.455),Rect2(0,0,1.9,.7))
@@ -246,11 +245,6 @@ func _build_storefront_trim() -> void:
 		cups.box(cup+Vector3(0,.059+float(i%2)*.027,0),Vector3(.077,.012,.077))
 	cups.attach(self,"Stacks of paper coffee cups",paper)
 
-	var entry := MeshArt.new()
-	var rubber := _mat(Color("#302d28"),.9)
-	entry.box(Vector3(1.7,.007,6.91),Vector3(1.92,.012,.72),Rect2(0,0,2,1))
-	entry.attach(self,"Recessed entrance scraper mat",rubber)
-
 # Window signage does not alter the shell, its ray setup or entrance.
 func _build_reference_window_cards() -> void:
 	var plates := MeshArt.new()
@@ -265,13 +259,4 @@ func _build_reference_window_cards() -> void:
 	old_card.emission = Color("#c39354")
 	old_card.emission_energy_multiplier = .17
 	plates.attach(self,"Coffee placard and weekly specials card",old_card)
-	_label("COFFEE",coffee_spot+Vector3(-.145,0,.027),72,.0039,Color("#47392b"))
 	_label("WEEKLY\nSPECIALS",sale_spot+Vector3(0,0,.026),47,.0033,Color("#484138")).rotation.z = .045
-	var cup := MeshArt.new()
-	var pos := coffee_spot+Vector3(.48,0,.029)
-	cup.box(pos,Vector3(.166,.097,.014))
-	cup.box(pos+Vector3(.102,.012,0),Vector3(.047,.012,.014))
-	cup.box(pos+Vector3(.125,-.015,0),Vector3(.014,.057,.014))
-	cup.box(pos+Vector3(.102,-.042,0),Vector3(.05,.013,.014))
-	cup.box(pos-Vector3(0,.067,0),Vector3(.225,.015,.015))
-	cup.attach(self,"Coffee cup mark",_mat(Color("#4a3a29")))

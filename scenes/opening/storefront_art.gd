@@ -32,17 +32,15 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 	else:
 		var fascia_wall := MeshArt.new()
 		fascia_wall.box(Vector3(0,3.76,7.76),Vector3(18.50,.92,.685),Rect2(0,0,18.50,.92))
-		fascia_wall.attach(parent,"Raised continuous brick sign parapet",frontage_brick())
+		fascia_wall.attach(parent,"Raised continuous brick sign parapet",preload("res://assets/models/market_surfaces/red_masonry.tres"))
 		metal.box(Vector3(0,3.305,7.995),Vector3(18.70,.26,.35),Rect2(0,0,12,.35))
 		metal.box(Vector3(0,3.176,6.95),Vector3(18.69,.145,2.14),Rect2(0,0,14,2.1))
-	var green := MeshArt.material(PLASTER)
-	green.albedo_color = Color("#45564e") if distant else Color("#b6a382")
-	if not distant:
-		green.emission_enabled = true
-		green.emission = Color("#b88c58")
-		green.emission_texture = PLASTER
-		green.emission_energy_multiplier = .29
-	metal.attach(parent,"Weathered full-depth concrete canopy",green)
+	var concrete := preload("res://assets/models/market_surfaces/canopy_concrete.tres")
+	var canopy := concrete
+	if distant:
+		canopy = MeshArt.material(PLASTER)
+		canopy.albedo_color = Color("#45564e")
+	metal.attach(parent,"Weathered full-depth concrete canopy",canopy)
 
 	var edge := MeshArt.new()
 	edge.box(Vector3(0,3.201,8.053),Vector3(18.55,.082,.108))
@@ -50,8 +48,10 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 	for x in [-8.51,8.51]:
 		edge.box(Vector3(x,.231,7.0),Vector3(.267,.46,.256))
 		edge.box(Vector3(x,2.965,7.0),Vector3(.236,.248,.223))
-	var edge_mat := MeshArt.material(PLASTER)
-	edge_mat.albedo_color = Color("#b2a486")
+	var edge_mat := concrete
+	if distant:
+		edge_mat = MeshArt.material(PLASTER)
+		edge_mat.albedo_color = Color("#b2a486")
 	edge.attach(parent,"Canopy drip edge and post boots",edge_mat)
 
 	# Individually mounted, shallow letter cans rather than the old one-piece board.
@@ -61,7 +61,7 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 	var hardware := MeshArt.new()
 	var lens := MeshArt.new()
 	var width := 12.34
-	var glyph_atlas := ImageTexture.create_from_image(FONT.get_texture_image(0, Vector2i(FONT.fixed_size, 0), 0))
+	var glyph_atlas := ImageTexture.create_from_image(FONT.get_texture_image(0, Vector2i(FONT.fixed_size, 0), 0)) if distant else null
 	var word_break := label.text.find("  ")
 	for index in label.text.length():
 		var glyph := label.text.substr(index,1)
@@ -73,6 +73,8 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 			center += Vector3(0,.024,.08)
 		fitted.box(center-Vector3(0,0,.062),Vector3(.69,.72,.162))
 		caps.box(center+Vector3(0,0,.031),Vector3(.626,.644,.079))
+		if not distant:
+			continue
 		var cell: Rect2 = SIGN_CELLS.get(glyph,Rect2())
 		if not cell.has_area():
 			continue
@@ -91,13 +93,21 @@ static func fascia(parent: Node3D, label: Label3D, distant: bool) -> void:
 	enamel.emission = RED
 	enamel.emission_energy_multiplier = .18 if distant else .23
 	caps.attach(parent,"Marlow enamel channel letters",enamel)
-	# Preserve the individual letter plates while drawing all 14 glyphs together.
-	var ink := MeshArt.material(glyph_atlas)
-	ink.albedo_color = Color("#f0dfbc") if not distant else Color("#d7bc95")
-	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	ink.alpha_scissor_threshold = .45
-	lettering.attach(parent,"Marlow original glyphs",ink)
+	if distant:
+		var ink := MeshArt.material(glyph_atlas)
+		ink.albedo_color = Color("#d7bc95")
+		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		ink.alpha_scissor_threshold = .45
+		lettering.attach(parent,"Marlow original glyphs",ink)
+	else:
+		var sign := preload("res://assets/models/market_surfaces/sign_faces.glb").instantiate() as Node3D
+		var faces := sign.find_child("sign_faces") as MeshInstance3D
+		faces.name = "Marlow original glyphs"
+		faces.add_to_group("authored_materials")
+		faces.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign.position = Vector3(-1.2, 3.744, 8.290)
+		parent.add_child(sign)
 
 	for x in [-6.0,-2.0,1.7]:
 		var pos := Vector3(x,3.135,7.79)

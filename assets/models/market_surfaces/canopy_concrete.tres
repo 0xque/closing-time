@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/market_surfaces/cast_concrete.png" id="1"]
+
+[resource]
+resource_name = "canopy_concrete"
+albedo_texture = ExtResource("1")
+roughness = 0.94
+metallic_specular = 0.20
+texture_filter = 3
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(1.25, 1.25, 1.25)

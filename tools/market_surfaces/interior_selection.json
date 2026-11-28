@@ -1,0 +1,314 @@
+[
+  {
+    "surface": "brick",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": 5.875,
+    "triangle_ordinals": [
+      30,
+      31
+    ]
+  },
+  {
+    "surface": "brick",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": 5.9,
+    "triangle_ordinals": [
+      6,
+      7,
+      18,
+      19
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "x",
+    "normal_sign": -1,
+    "plane": 3.435,
+    "triangle_ordinals": [
+      72,
+      73,
+      84,
+      85,
+      96,
+      97,
+      108,
+      109,
+      120,
+      121
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "x",
+    "normal_sign": -1,
+    "plane": 4.94,
+    "triangle_ordinals": [
+      132,
+      133,
+      144,
+      145,
+      156,
+      157,
+      168,
+      169,
+      180,
+      181
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "x",
+    "normal_sign": -1,
+    "plane": 8.89,
+    "triangle_ordinals": [
+      12,
+      13
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "x",
+    "normal_sign": 1,
+    "plane": -8.89,
+    "triangle_ordinals": [
+      2,
+      3
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "x",
+    "normal_sign": 1,
+    "plane": 3.565,
+    "triangle_ordinals": [
+      74,
+      75,
+      86,
+      87,
+      98,
+      99,
+      110,
+      111,
+      122,
+      123
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "x",
+    "normal_sign": 1,
+    "plane": 5.06,
+    "triangle_ordinals": [
+      134,
+      135,
+      146,
+      147,
+      158,
+      159,
+      170,
+      171,
+      182,
+      183
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -4.925,
+    "triangle_ordinals": [
+      186,
+      187
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -4.9,
+    "triangle_ordinals": [
+      114,
+      115
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -3.95,
+    "triangle_ordinals": [
+      90,
+      91
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -3.725,
+    "triangle_ordinals": [
+      150,
+      151
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -2.515,
+    "triangle_ordinals": [
+      198,
+      199
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -2.4,
+    "triangle_ordinals": [
+      162,
+      163
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": -0.6,
+    "triangle_ordinals": [
+      126,
+      127
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": 0.6,
+    "triangle_ordinals": [
+      102,
+      103,
+      174,
+      175
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": -1,
+    "plane": 5.875,
+    "triangle_ordinals": [
+      66,
+      67
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -5.89,
+    "triangle_ordinals": [
+      28,
+      29,
+      40,
+      41,
+      52,
+      53
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -5.1,
+    "triangle_ordinals": [
+      76,
+      77,
+      136,
+      137
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -3.7,
+    "triangle_ordinals": [
+      112,
+      113
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -3.675,
+    "triangle_ordinals": [
+      184,
+      185
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -2.475,
+    "triangle_ordinals": [
+      148,
+      149
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -2.385,
+    "triangle_ordinals": [
+      196,
+      197
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -0.7,
+    "triangle_ordinals": [
+      160,
+      161
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": -0.65,
+    "triangle_ordinals": [
+      88,
+      89
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": 0.6,
+    "triangle_ordinals": [
+      124,
+      125
+    ]
+  },
+  {
+    "surface": "plaster",
+    "axis": "z",
+    "normal_sign": 1,
+    "plane": 5.1,
+    "triangle_ordinals": [
+      172,
+      173
+    ]
+  }
+]

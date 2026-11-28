@@ -3,7 +3,9 @@ extends Node
 ## Cache duplicates to preserve batching; do not touch UI, LCD or CCTV shaders.
 const RetroMaterials := preload("res://scenes/world/retro_material_style.gd")
 const POWERED_MATERIALS := [&"tube", &"CoolerFluorescent"]
-const ARCHITECTURE_MATERIALS := [&"tile", &"ceiling", &"plaster", &"brick"]
+const ARCHITECTURE_MATERIALS := [
+	&"tile", &"ceiling", &"plaster", &"brick", &"Putty block", &"Oxide tile", &"Service base",
+]
 var _cache: Dictionary = {}
 var _styled_materials: Dictionary = {}
 var _vertex_materials: Array[BaseMaterial3D] = []
