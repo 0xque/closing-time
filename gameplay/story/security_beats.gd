@@ -146,7 +146,7 @@ func leon_enters() -> void:
 			await leon.leave_building()
 
 func camera_walk() -> void:
-	if not director._once("walk"):
+	if director.step != StoryDirector.Step.POWER_BACK or not director._once("walk"):
 		return
 	director._record("camera_walk")
 	if director.spawn_enabled:
@@ -171,9 +171,11 @@ func camera_walk() -> void:
 				if not is_inside_tree():
 					return
 				waited += 0.5
+		if not is_inside_tree() or director.step != StoryDirector.Step.POWER_BACK or not is_instance_valid(leon) or sec.intruder != leon or not leon.movement_active():
+			return
 		director._record("walk_started")
 		await leon.walk_to_camera(Cctv.CAMS[1].pos - Vector3(0, 1.6, 0))
-		if not is_inside_tree() or not is_instance_valid(leon) or not leon.movement_active():
+		if not is_inside_tree() or director.step != StoryDirector.Step.POWER_BACK or not is_instance_valid(leon) or sec.intruder != leon or not leon.movement_active():
 			return
 		director._record("walk_arrived")
 	sec.cctv.kill_feed(1)
