@@ -29,6 +29,7 @@ func run_threat(market: Node3D) -> void:
 	await _test_adoption()
 	await _test_office_unlocked_is_fatal()
 	await _test_rescue_timeout()
+	await _test_restart_pending_arrival()
 	await _test_save_and_flow()
 	Engine.time_scale = 1.0
 	print("THREAT TESTS COMPLETE failures=", failures)
@@ -409,6 +410,21 @@ func _test_rescue_timeout() -> void:
 	threat.clear_actors()
 
 # --- saves and menus --------------------------------------------------------------------------------
+
+func _test_restart_pending_arrival() -> void:
+	await _to_closing()
+	threat.entry_delay = 2.0
+	sec.rear_door.set_locked(true, true)
+	threat.begin()
+	await get_tree().create_timer(1.0).timeout
+	game.flow.show_pause()
+	check(game.flow.press("restart"), "pause menu restarts the checkpoint while Leon is due")
+	await get_tree().create_timer(1.25).timeout
+	check(sec.rear_door.locked and not is_instance_valid(threat.stalker),
+		"the old arrival cannot unlock the rear door during the restarted countdown")
+	check(await wait_until(func(): return not sec.rear_door.locked, 5) and is_instance_valid(threat.stalker)
+		and game.director.log.count("leon_returns") == 1,
+		"Leon unlocks the rear door once when the restarted countdown finishes")
 
 func _test_save_and_flow() -> void:
 	await _to_closing()

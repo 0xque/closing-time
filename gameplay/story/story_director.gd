@@ -235,7 +235,7 @@ func _later(seconds: float, action: Callable) -> void:
 		_timer_actions[timer] = handler
 		timer.timeout.connect(handler, CONNECT_ONE_SHOT)
 
-func _exit_tree() -> void:
+func cancel_pending_timers() -> void:
 	for timer in _timers:
 		if is_instance_valid(timer) and _timer_actions.has(timer):
 			var handler: Callable = _timer_actions[timer]
@@ -243,3 +243,6 @@ func _exit_tree() -> void:
 				timer.timeout.disconnect(handler)
 	_timers.clear()
 	_timer_actions.clear()
+
+func _exit_tree() -> void:
+	cancel_pending_timers()

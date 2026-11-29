@@ -65,6 +65,7 @@ static func apply(game: Gameplay, data: Dictionary) -> bool:
 		return false
 	var d := game.director
 	var sec := game.security
+	d.cancel_pending_timers()
 	d.threat.clear_actors()
 	sec.hiding.leave()
 	sec.landline.reset()
