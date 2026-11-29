@@ -190,6 +190,7 @@ func _check_rest_of_shift(shift: ProductionShift) -> void:
 	check(shift.progress.current_id() == "escape", "evidence outcome is stored in the finale chapter")
 	await _check_production_outcomes(shift)
 	await _check_checkpoint_restore(shift)
+	await _check_camera_wait_cancelled_by_retry()
 	await _check_blackout_exit(shift, outage)
 
 func _read_desk_records(shift: ProductionShift) -> void:
@@ -287,6 +288,28 @@ func _check_checkpoint_restore(shift: ProductionShift) -> void:
 	check(game.director.production.progress.outcome == "caught", "caught signal records production outcome")
 	check(game.flow.press("retry"), "the caught card exposes retry")
 	check(game.director.production.progress.outcome.is_empty() and game.director.threat.active, "retry restores checkpoint without retaining the ending")
+
+func _check_camera_wait_cancelled_by_retry() -> void:
+	var director := game.director
+	var saved := game.checkpoint_data.duplicate(true)
+	var start_count := director.log.count("walk_started")
+	var old_spawn_enabled := director.spawn_enabled
+	director.spawn_enabled = true
+	director._set_step(StoryDirector.Step.POWER_BACK)
+	director._fired.erase("walk")
+	var intruder := game.security.spawn_intruder()
+	intruder.global_position = player.global_position + Vector3(.5, 0, 0)
+	intruder.inside = true
+	var intruder_id := intruder.get_instance_id()
+	director.beats.camera_walk()
+	check(director._fired.has("walk") and director.log.count("walk_started") == start_count,
+		"rear-camera walk is waiting for the player before retry")
+	director.spawn_enabled = old_spawn_enabled
+	check(game.load_checkpoint(saved), "retry cancels the prior camera approach")
+	await get_tree().create_timer(.8).timeout
+	check(not is_instance_id_valid(intruder_id) and director.log.count("walk_started") == start_count
+		and director.step == StoryDirector.Step.THREAT and director.threat.active,
+		"stale camera wait never advances the restored finale or touches its retired actor")
 
 func _check_blackout_exit(shift: ProductionShift, outage: Dictionary) -> void:
 	check(shift.progress.restore(outage), "reset to the real outage chapter for the other route")
