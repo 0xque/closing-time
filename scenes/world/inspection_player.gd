@@ -3,6 +3,7 @@ extends CharacterBody3D
 var camera: Camera3D
 var enabled := true
 var require_mouse_capture := true
+var manage_mouse_capture := true
 var head_bob := false
 var sensitivity := 1.0
 var toggle_sprint := false
@@ -31,17 +32,18 @@ func _ready() -> void:
 	camera.near = 0.055
 	add_child(camera)
 	camera.current = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if manage_mouse_capture:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
 		if enabled and toggle_sprint and not event.echo and event.physical_keycode == KEY_SHIFT:
 			_running = not _running
-		if event.keycode == KEY_ESCAPE:
+		if manage_mouse_capture and event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 		if event.keycode == KEY_B:
 			head_bob = not head_bob
-	if event is InputEventMouseButton and event.pressed:
+	if manage_mouse_capture and event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if enabled and event is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not require_mouse_capture):
 		rotate_y(-event.relative.x * 0.002 * sensitivity)

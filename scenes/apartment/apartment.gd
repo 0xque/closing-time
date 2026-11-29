@@ -1,6 +1,7 @@
 extends Node3D
 
 const Player = preload("res://scenes/world/inspection_player.gd")
+const OpeningPause = preload("res://gameplay/ui/opening_pause.gd")
 const RetroEffect = preload("res://scenes/world/retro_effects.gd")
 const Progress = preload("res://gameplay/story/chapter_progress.gd")
 var progress := Progress.new()
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_build_ui()
 	player = CharacterBody3D.new()
 	player.set_script(Player)
+	player.manage_mouse_capture = not epilogue.is_empty()
 	# Start in the clear central aisle, close enough to read the room's furniture.
 	# Keep the original 75 degree gameplay lens and full movement controls.
 	player.position = Vector3(-.55,.05,-.15)
@@ -52,12 +54,17 @@ func _ready() -> void:
 	if get_tree().has_meta("closing_time_new_game"):
 		get_tree().remove_meta("closing_time_new_game")
 		_show_prologue()
+	else:
+		add_child(OpeningPause.new(true))
 	narration.text = "I was twenty when I started working nights at Marlow's.\nIt was supposed to be a favor, just one extra shift."
 
 func _physics_process(_delta: float) -> void:
 	if player == null or leaving or is_instance_valid(prologue):
 		return
 	selected = ""
+	if epilogue.is_empty() and OS.has_feature("web") and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		prompt.text = "Click to look"
+		return
 	var camera: Camera3D = player.camera
 	var origin := camera.global_position
 	var direction := -camera.global_basis.z
@@ -74,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(prologue):
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.physical_keycode == KEY_ESCAPE:
-				_close_prologue()
+				_close_prologue(false)
 			elif event.physical_keycode in [KEY_ENTER,KEY_SPACE,KEY_E]:
 				_next_prologue()
 			get_viewport().set_input_as_handled()
@@ -271,10 +278,13 @@ func _next_prologue() -> void:
 	else:
 		prologue_text.text = PROLOGUE_LINES[prologue_page]
 
-func _close_prologue() -> void:
-	if is_instance_valid(prologue):
-		prologue.queue_free()
-		prologue = null
+func _close_prologue(from_activation := true) -> void:
+	if not is_instance_valid(prologue):
+		return
+	prologue.queue_free()
+	prologue = null
 	player.enabled = true
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var pause := OpeningPause.new(true)
+	add_child(pause)
+	if from_activation and OS.has_feature("web"):
+		pause.capture_pointer()
