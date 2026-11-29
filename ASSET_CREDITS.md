@@ -37,7 +37,7 @@ Historical imported assets listed above remain in the repository and may still b
 
 ### Original-only replacement work
 
-- Original Jamie and Leon GLBs and their 21 clips were copied from the owner's PSX-char project with matching Git blob hashes. Cast variants use the same authored skeleton and mesh with generated vertex colors and original accessories.
+- Original Jamie and Leon GLBs and their 21 clips were copied from the owner's PSX-char project with matching Git blob hashes. Mara and Ben use individually authored meshes and embedded atlases on Jamie's 17-joint rig with its original clips. Their [source provenance](assets/models/characters/market_cast/PROVENANCE.md) records the donor and retained regions. The other customized cast variants use generated vertex colors and original accessories.
 - Dry and wet shoe sounds are generated in `gameplay/audio/foley.gd`.
 - The outdoor geometry and parked wagon are authored in `scenes/world/original_exterior.gd`.
 - Both active CRTs and keyboards use the original prop factory. The office CRT displays the live security shader on an original quad.

@@ -3,9 +3,11 @@ extends RefCounted
 
 const JAMIE := "res://assets/models/characters/original/jamie_lod0.glb"
 const LEON := "res://assets/models/characters/original/leon_lod0.glb"
+const MARKET_CAST := {
+	"mara": preload("res://assets/models/characters/market_cast/mara.glb"),
+	"ben": preload("res://assets/models/characters/market_cast/ben.glb"),
+}
 const CAST := {
-	"mara": {"height":.92,"width":1.10,"coat":Color("#c0b8a0"),"pants":Color("#747d72"),"skin":Color("#f2ded0"),"hair":Color("#86765e"),"style":"bob","glasses":true},
-	"ben": {"height":1.025,"width":1.08,"coat":Color("#8d9b95"),"pants":Color("#7a858d"),"skin":Color("#bfa58f"),"hair":Color("#3a332d"),"style":"short","glasses":false},
 	"nora": {"height":.91,"width":.92,"coat":Color("#aba9c8"),"pants":Color("#606b86"),"skin":Color("#d9b89d"),"hair":Color("#41352b"),"style":"long","glasses":false},
 	"ruth": {"height":.89,"width":1.14,"coat":Color("#b5a29a"),"pants":Color("#82746c"),"skin":Color("#e8d5b7"),"hair":Color("#b4b0a4"),"style":"bun","glasses":true},
 	"dina": {"height":.94,"width":1.00,"coat":Color("#b0a1a0"),"pants":Color("#777c78"),"skin":Color("#d3b39d"),"hair":Color("#46382e"),"style":"bun","glasses":false},
@@ -15,6 +17,8 @@ const CAST := {
 static var _mesh_cache: Dictionary = {}
 
 static func instantiate(id: String) -> Node3D:
+	if MARKET_CAST.has(id):
+		return MARKET_CAST[id].instantiate() as Node3D
 	var leon := id.begins_with("leon")
 	var packed := load(LEON if leon else JAMIE) as PackedScene
 	if packed == null:
