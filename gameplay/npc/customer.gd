@@ -10,6 +10,7 @@ const SPEED := 1.4
 const ACCELERATION := 1.8
 const BRAKING := 2.8
 const TURN_SPEED := 2.6
+const TURN_END_ANGLE := 0.015
 const WALK_CLIP_SPEED := 1.3
 const GRAVITY := 18.0
 const YIELD_DIST := 0.85
@@ -24,6 +25,7 @@ var _hand: Marker3D
 var _carry: CarryPose
 var _animation_player: AnimationPlayer
 var _current_animation: StringName
+var _authored_market_cast := false
 var _idle_time := 0.0
 var _talk_used := false
 var _excused := false
@@ -42,6 +44,7 @@ var _retiring := false
 const GLANCE_SPOTS := [Vector3(-5.6, 1.0, 4.3), Vector3(-4.2, 1.0, 4.4), Vector3(-6.5, 1.4, 1.2), Vector3(1.7, 1.4, 5.0)]
 const BACK_OF_STORE := Vector3(4.2, 1.5, -3.0)
 const IDLE_CLIPS := [&"Idle", &"IdleShift", &"IdleWait", &"CounterIdle"]
+const CHECKOUT_CLIPS := [&"Reach", &"Pay"]
 const GAZE_BLOCKING_CLIPS := [&"LookAround", &"LookBehind", &"TurnLeft", &"TurnRight", &"Startle", &"ShakeHead", &"Nod"]
 
 func _enter_tree() -> void:
@@ -93,7 +96,9 @@ const HAND_RIGS := [
 	{"hand": "RightHand", "upper": "RightUpperArm", "lower": "RightLowerArm", "offset": Vector3(0, 0.05, 0), "tilt": Vector3(PI / 2, 0, 0),
 	"upper_axis": Vector3.BACK, "lower_axis": Vector3.BACK, "upper_angle": 0.0, "lower_angle": -1.1}]
 func _build_body() -> void:
-	var model := OriginalCast.instantiate(str(profile.get("id","ben")))
+	var id: String = profile.id
+	_authored_market_cast = OriginalCast.MARKET_CAST.has(id)
+	var model := OriginalCast.instantiate(id)
 	if model == null:
 		push_error("Original customer model failed to load")
 		return
@@ -217,6 +222,8 @@ func run() -> void:
 		return
 	held_product = null
 	talk.available = true
+	if _authored_market_cast:
+		_play_animation(&"Reach")
 	for slot in basket.size():
 		basket[slot].place_at(checkout.drop_point(slot), 0.0)
 		await _wait(0.35)
@@ -237,15 +244,26 @@ func run() -> void:
 			nagged = true
 			game.dialogue.start(profile.id + "_wait")
 	talk.available = false
+	if _authored_market_cast:
+		_play_animation(&"Pay")
+	var purchase: Product
 	for bought in checkout.release_items():
-		if held_product == null:
-			held_product = bought
-			bought.attach_to(_hand, Vector3.ZERO)
+		if purchase == null:
+			purchase = bought
 		else:
 			bought.queue_free()
+	# Keep the product on the counter while the paying hand is in use.
+	if purchase != null:
+		if _authored_market_cast and _playing_checkout_clip():
+			purchase.enabled = false
+		else:
+			_take_purchase(purchase)
 	checkout.payment_failed.disconnect(_on_reader_failed)
-	await _say(profile.id + "_thanks")
-	if not movement_active(): return
+	await _thank_customer(purchase)
+	if not movement_active():
+		if is_instance_valid(purchase) and purchase != held_product:
+			purchase.queue_free()
+		return
 	checkout.close_sale()
 	_set_phase(Phase.LEAVE)
 	await _walk(route.leave)
@@ -258,14 +276,26 @@ func run() -> void:
 	queue_free()
 
 func _on_reader_failed(_remaining: int) -> void:
+	if _authored_market_cast:
+		_play_animation(&"Pay")
 	if game.dialogue.has_conversation(profile.id + "_reader"):
 		game.dialogue.start(profile.id + "_reader")
 
-func _say(conversation: String) -> void:
-	if not game.dialogue.start(conversation):
-		return
-	while movement_active() and game.dialogue.active_id == conversation:
-		await _movement_frame
+func _take_purchase(purchase: Product) -> void:
+	held_product = purchase
+	purchase.attach_to(_hand, Vector3.ZERO)
+
+func _thank_customer(purchase: Product) -> void:
+	var conversation: String = profile.id + "_thanks"
+	if game.dialogue.start(conversation):
+		while movement_active() and game.dialogue.active_id == conversation:
+			await _movement_frame
+			if _authored_market_cast and movement_active():
+				if is_instance_valid(purchase) and held_product == null and not _playing_checkout_clip():
+					_take_purchase(purchase)
+				_animate()
+	if movement_active() and is_instance_valid(purchase) and held_product == null:
+		_take_purchase(purchase)
 
 func _on_talk() -> void:
 	if _talk_used:
@@ -390,8 +420,15 @@ func _face(point: Vector3) -> void:
 	# Take a short, visible step-turn rather than snapping at the counter.
 	var difference := angle_difference(rotation.y, yaw)
 	if absf(difference) > 0.15:
-		_play_animation("TurnLeft" if difference > 0.0 else "TurnRight")
-	while absf(angle_difference(rotation.y, yaw)) > 0.015:
+		var clip := &"TurnLeft" if difference > 0.0 else &"TurnRight"
+		var playback_speed := 1.0
+		if _authored_market_cast and _animation_player != null and _animation_player.has_animation(clip):
+			# Let the shoes reach the authored settle as the body finishes turning.
+			var delta := get_physics_process_delta_time()
+			var turn_ticks := ceilf((absf(difference) - TURN_END_ANGLE) / (TURN_SPEED * delta))
+			playback_speed = minf(_animation_player.get_animation(clip).length / (turn_ticks * delta), 1.5)
+		_play_animation(clip, playback_speed)
+	while absf(angle_difference(rotation.y, yaw)) > TURN_END_ANGLE:
 		if not movement_active():
 			return
 		rotation.y = rotate_toward(rotation.y, yaw, TURN_SPEED * get_physics_process_delta_time())
@@ -463,8 +500,13 @@ func _animate() -> void:
 		if _animation_player != null:
 			_animation_player.speed_scale = clampf(speed / WALK_CLIP_SPEED, 0.3, 1.05)
 		return
+	if _authored_market_cast and _playing_checkout_clip():
+		return
 	if _gesture_left > 0.0 and _animation_player != null and _animation_player.has_animation(_gesture):
 		_play_animation(_gesture)
+		return
+	if _authored_market_cast:
+		_play_animation(&"Idle")
 		return
 	match phase:
 		Phase.BROWSE:
@@ -476,6 +518,9 @@ func _animate() -> void:
 		_:
 			_play_animation("Idle")
 
+func _playing_checkout_clip() -> bool:
+	return _current_animation in CHECKOUT_CLIPS and _animation_player.is_playing()
+
 ## Standing at the counter: settle, shift weight, and for Leon a look toward the back of the store now and then.
 func _counter_clip() -> StringName:
 	var mannerism: String = profile.get("mannerism", "")
@@ -483,14 +528,14 @@ func _counter_clip() -> StringName:
 		return StringName(mannerism)
 	return &"CounterIdle" if int(_idle_time / 7.0) % 2 == 0 else &"IdleWait"
 
-func _play_animation(clip_name: StringName) -> void:
+func _play_animation(clip_name: StringName, playback_speed := 1.0) -> void:
 	if _animation_player == null or not _animation_player.has_animation(clip_name):
 		return
 	if _current_animation == clip_name and _animation_player.is_playing():
 		return
 	_current_animation = clip_name
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(clip_name, 0.24)
+	_animation_player.play(clip_name, 0.24, playback_speed)
 	if clip_name in IDLE_CLIPS:
 		# Two people never breathe and shift in step.
 		_animation_player.seek(_rng.randf() * _animation_player.current_animation_length)

@@ -17,6 +17,7 @@ const REQUIRED := [
 	"assets/models/evidence/training_binder.glb", "assets/models/evidence/records.png",
 	"assets/fonts/original/marlow.fnt", "assets/models/opening/route9_wagon.glb",
 	"assets/models/cooler_aisle.glb", "assets/models/characters/original/jamie_lod0.glb",
+	"assets/models/characters/market_cast/mara.glb", "assets/models/characters/market_cast/ben.glb",
 	"assets/models/characters/original/leon_lod0.glb", "assets/story/dvr/rear-hall-0.png",
 	"assets/story/dvr/rear-hall-1.png", "assets/story/dvr/rear-hall-2.png", "assets/story/dvr/rear-hall-3.png",
 ]
