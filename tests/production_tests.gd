@@ -5,7 +5,6 @@ func run_production(market: Node3D) -> void:
 	world = market
 	game = market.gameplay
 	player = market.player
-	await _settle()
 	Engine.time_scale = 6.0
 	game.dialogue.time_scale_for_tests = .15
 	var opening := ChapterProgress.new()
@@ -16,6 +15,7 @@ func run_production(market: Node3D) -> void:
 			opening.record(event)
 		opening.advance()
 	game.director.delay_scale = .15
+	# Start before the first process frame can schedule a legacy recording.
 	game.begin_production(opening.snapshot())
 	var shift := game.director.production
 	if shift == null:
@@ -53,26 +53,34 @@ func _check_market_arrival(shift: ProductionShift) -> void:
 	walk.physical_keycode = KEY_W
 	walk.pressed = true
 	Input.parse_input_event(walk)
-	check(await wait_until(func(): return player.global_position.z < 10.30,6),
+	check(await _wait_for_arrival_physics(func(): return player.global_position.z < 10.30,6),
 		"player walks from the three-quarter arrival to the curb approach")
 	player.rotation.y = 0.0
-	check(await wait_until(func(): return player.global_position.z < 8.06,6), "player reaches the curb ramp from the arrival spawn")
+	check(await _wait_for_arrival_physics(func(): return player.global_position.z < 8.06,6), "player reaches the curb ramp from the arrival spawn")
 	walk.pressed = false
 	Input.parse_input_event(walk)
 	await aim(player.global_position, door.handle.global_position)
 	check(game.interactor.interact(),"front door opens from the sidewalk using the player ray")
-	check(await wait_until(door.is_fully_open, 4), "front leaves clear the entry path")
+	check(await _wait_for_arrival_physics(door.is_fully_open, 4), "front leaves clear the entry path")
 	check(cues.has("[The front door bell rings.]"),"opening the front door presents the bell caption")
 	player.rotation.y = 0.0
 	walk.pressed = true
 	Input.parse_input_event(walk)
-	check(await wait_until(func(): return player.global_position.z < 5.5,5), "player walks through the open front doorway")
-	check(await wait_until(func(): return player.global_position.z < 3.6,5), "player clears the entrance")
+	check(await _wait_for_arrival_physics(func(): return player.global_position.z < 5.5,5), "player walks through the open front doorway")
+	check(await _wait_for_arrival_physics(func(): return player.global_position.z < 3.6,5), "player clears the entrance")
 	walk.pressed = false
 	Input.parse_input_event(walk)
 	player.enabled = false
-	check(await wait_until(door.is_closed,4),"the front door closes behind the player")
+	check(await _wait_for_arrival_physics(door.is_closed,4),"the front door closes behind the player")
 	game.interactor.message.disconnect(record_cue)
+
+# Budget physics ticks so a slow first rendered frame cannot consume the walk.
+func _wait_for_arrival_physics(condition: Callable, seconds_at_target_fps: int) -> bool:
+	for _frame in range(seconds_at_target_fps * Engine.physics_ticks_per_second):
+		if condition.call():
+			return true
+		await get_tree().physics_frame
+	return condition.call()
 
 func _check_handover(shift: ProductionShift) -> void:
 	var stock: Array[int] = []
