@@ -223,7 +223,7 @@ func build_original_props() -> void:
 		["camera", Vector3(3.25, 2.72, 6.12), PI],
 	]
 	for placement in placements:
-		var prop := factory.make(placement[0])
+		var prop := factory.make(placement[0], true)
 		if placement[0] == "crt":
 			prop.name = "OfficeMonitor"
 		prop.position = placement[1]

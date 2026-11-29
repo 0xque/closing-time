@@ -1,9 +1,25 @@
 class_name OriginalOfficeProps
 extends RefCounted
 
+const STAFF_MODELS := {
+	"desk": preload("res://assets/models/market_staff/desk.glb"),
+	"chair": preload("res://assets/models/market_staff/chair.glb"),
+	"phone": preload("res://assets/models/market_staff/phone.glb"),
+	"crt": preload("res://assets/models/market_staff/crt.glb"),
+	"keyboard": preload("res://assets/models/market_staff/keyboard.glb"),
+}
+
 var materials: Dictionary = {}
 
-func make(kind: String) -> Node3D:
+func make(kind: String, staff_office := false) -> Node3D:
+	if staff_office and STAFF_MODELS.has(kind):
+		var prop := (STAFF_MODELS[kind] as PackedScene).instantiate() as Node3D
+		prop.name = kind
+		prop.add_to_group("authored_materials")
+		for mesh in prop.find_children("*", "MeshInstance3D", true, false):
+			mesh.add_to_group("authored_materials")
+		return prop
+
 	var root := Node3D.new()
 	root.name = kind
 	var beige := Color("#a49c85")
