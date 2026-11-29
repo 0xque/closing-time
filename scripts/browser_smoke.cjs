@@ -153,9 +153,17 @@ async function main() {
 
     await page.evaluate(() => document.exitPointerLock());
     await page.waitForFunction(() => document.pointerLockElement === null);
-    await page.mouse.click(750, 325);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await screenshot(page, '04a-pointer-loss-pause');
+    await page.keyboard.press('Enter', { delay: 120 });
     await page.waitForFunction(() => document.pointerLockElement === document.querySelector('canvas'), {}, { timeout: 10000 });
     findings.pointerLockReacquired = true;
+
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await page.waitForFunction(() => document.pointerLockElement === null);
+    await page.keyboard.press('Enter', { delay: 120 });
+    await page.waitForFunction(() => document.pointerLockElement === document.querySelector('canvas'), {}, { timeout: 10000 });
+    findings.windowBlurReleasedAndReacquired = true;
 
     await page.setViewportSize({ width: 640, height: 360 });
     await page.waitForFunction(() => {

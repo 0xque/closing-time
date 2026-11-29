@@ -1,6 +1,7 @@
 extends Node3D
 
 const RetroEffect = preload("res://scenes/world/retro_effects.gd")
+const OpeningPause = preload("res://gameplay/ui/opening_pause.gd")
 const Progress = preload("res://gameplay/story/chapter_progress.gd")
 const LENGTH := 460.0
 const WagonArt = preload("res://scenes/opening/wagon_art.gd")
@@ -38,7 +39,7 @@ func _ready() -> void:
 	RetroEffect.install(self)
 	_build_ui()
 	_build_audio()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	add_child(OpeningPause.new())
 
 func _process(delta: float) -> void:
 	if finishing or car == null:
