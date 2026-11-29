@@ -49,7 +49,6 @@ var _stamp_jam_left := 0.0
 var _threat_was_present: Array[bool] = []
 var _rng := RandomNumberGenerator.new()
 var _capture_pending: Array[bool] = []
-var _capture_callbacks: Dictionary[int, Callable] = {}
 var _can_capture := false
 var _record_clock := 0.0
 var _record_next := 0
@@ -86,9 +85,12 @@ func build(owner_game, power: PowerGrid) -> Cctv:
 	return self
 
 func _exit_tree() -> void:
-	for callback in _capture_callbacks.values():
-		RenderingServer.frame_post_draw.disconnect(callback)
-	_capture_callbacks.clear()
+	if RenderingServer.frame_post_draw.is_connected(_capture_rendered_frames):
+		RenderingServer.frame_post_draw.disconnect(_capture_rendered_frames)
+	for index in _capture_pending.size():
+		if _capture_pending[index]:
+			(feeds[index].viewport as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_capture_pending.fill(false)
 	if is_instance_valid(_switch_click):
 		_switch_click.stop()
 		_switch_click.stream = null
@@ -331,17 +333,21 @@ func _point_is_in_feed(camera: Camera3D, world_point: Vector3) -> bool:
 func _record_frame(index: int) -> void:
 	if _capture_pending[index]:
 		return  # the previous grab for this camera has not finished drawing yet
+	if not _capture_pending.has(true):
+		RenderingServer.frame_post_draw.connect(_capture_rendered_frames, CONNECT_ONE_SHOT)
 	_capture_pending[index] = true
 	_request_feed_frame(index)
-	var callback := _capture_rendered_frame.bind(index)
-	_capture_callbacks[index] = callback
-	RenderingServer.frame_post_draw.connect(callback, CONNECT_ONE_SHOT)
+
+func _capture_rendered_frames() -> void:
+	var pending := _capture_pending.duplicate()
+	_capture_pending.fill(false)
+	if not is_inside_tree() or is_queued_for_deletion() or _production_mode() or not grid.powered("security"):
+		return
+	for index in pending.size():
+		if pending[index] and not feeds[index].dead:
+			_capture_rendered_frame(index)
 
 func _capture_rendered_frame(index: int) -> void:
-	_capture_callbacks.erase(index)
-	_capture_pending[index] = false
-	if not is_inside_tree() or _production_mode() or not grid.powered("security") or feeds[index].dead:
-		return
 	var image := (feeds[index].viewport as SubViewport).get_texture().get_image()
 	if image == null or image.is_empty():
 		return
