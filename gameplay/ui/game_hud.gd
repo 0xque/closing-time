@@ -88,7 +88,7 @@ func set_crosshair(shown: bool) -> void:
 	_prompt.visible = shown
 
 func choices_visible() -> bool:
-	return _choices.get_child_count() > 0
+	return not _choice_rows.is_empty()
 
 func set_clock(text: String) -> void:
 	if _clock:
@@ -99,13 +99,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(GameInput.CHECKLIST):
 		show_checklist()
-	elif choices_visible() and event is InputEventKey and event.pressed and not event.echo:
-		var key := (event as InputEventKey).keycode
+	elif choices_visible():
+		var key := GameInput.pressed_key(event)
 		if key == KEY_UP or key == KEY_DOWN:
 			_selected = posmod(_selected + (1 if key == KEY_DOWN else -1), _choice_rows.size())
 			_mark_selected()
 			get_viewport().set_input_as_handled()
-		elif key == KEY_ENTER or key == KEY_KP_ENTER:
+		elif GameInput.is_confirm(event) or event.is_action_pressed(GameInput.INTERACT):
 			dialogue.choose(_selected)
 			get_viewport().set_input_as_handled()
 

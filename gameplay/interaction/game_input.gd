@@ -25,6 +25,14 @@ static func ensure() -> void:
 	_bind(CHOICES[1], KEY_2)
 	_bind(CHOICES[2], KEY_3)
 
+static func pressed_key(event: InputEvent, allow_echo := false) -> Key:
+	if not event is InputEventKey or not event.pressed or (event.echo and not allow_echo):
+		return KEY_NONE
+	return event.keycode if event.keycode != KEY_NONE else event.physical_keycode
+
+static func is_confirm(event: InputEvent) -> bool:
+	return pressed_key(event) in [KEY_ENTER, KEY_KP_ENTER]
+
 static func _bind(action: StringName, key: Key) -> void:
 	if InputMap.has_action(action):
 		return

@@ -7,6 +7,11 @@ var manage_mouse_capture := true
 var head_bob := false
 var sensitivity := 1.0
 var toggle_sprint := false
+## Keyboard looking can take over without browser pointer lock. Overlay owners
+## can reserve the arrows without disabling the rest of the controller.
+const KEYBOARD_LOOK_SPEED := 1.65
+var keyboard_look_blocked := Callable()
+var keyboard_navigation := false
 var _running := false
 var elapsed := 0.0
 
@@ -41,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_running = not _running
 		if manage_mouse_capture and event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
-		if event.keycode == KEY_B:
+		if event.keycode == KEY_B and not event.echo:
 			head_bob = not head_bob
 	if manage_mouse_capture and event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -52,8 +57,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
+	var look := Vector2.ZERO
+	if not keyboard_look_blocked.is_valid() or not keyboard_look_blocked.call():
+		look = Vector2(
+			float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
+			float(Input.is_physical_key_pressed(KEY_UP)) - float(Input.is_physical_key_pressed(KEY_DOWN)))
+	if look != Vector2.ZERO:
+		keyboard_navigation = true
+		look = look.limit_length()
+		rotate_y(-look.x * KEYBOARD_LOOK_SPEED * delta)
+		camera.rotation.x = clampf(camera.rotation.x + look.y * KEYBOARD_LOOK_SPEED * delta, -1.35, 1.35)
 	var move := Vector2.ZERO
-	if (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not require_mouse_capture):
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not require_mouse_capture or keyboard_navigation:
 		move = Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	var direction := global_basis * Vector3(move.x, 0, move.y).normalized()
 	var running := _running if toggle_sprint else Input.is_physical_key_pressed(KEY_SHIFT)

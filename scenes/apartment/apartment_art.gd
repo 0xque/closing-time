@@ -23,15 +23,15 @@ const SHADE := 14
 const PUTTY := 15
 
 var details := MeshArt.new()
-var finish := MeshArt.material(ATLAS)
+var finish := _interior_finish(ATLAS, .79)
 
 func build(room: Node3D, morning: bool) -> void:
 	var floor_art := MeshArt.new()
 	floor_art.quad(Vector3(-3.5,0,4.5),Vector3(3.5,0,4.5),Vector3(3.5,0,-4.5),Vector3(-3.5,0,-4.5), Rect2(0,0,3,6))
-	floor_art.attach(room, "Woven apartment carpet", MeshArt.material(FLOOR, .96))
+	floor_art.attach(room, "Woven apartment carpet", _interior_finish(FLOOR, .97))
 	var rug := MeshArt.new()
 	rug.quad(Vector3(-1.56,.009,-.55),Vector3(1.32,.009,-.55),Vector3(1.32,.009,-2.74),Vector3(-1.56,.009,-2.74))
-	rug.attach(room,"Patterned bedside rug",MeshArt.material(RUG,.95))
+	rug.attach(room,"Patterned bedside rug",_interior_finish(RUG, .97))
 
 	var walls := MeshArt.new()
 	_wall(walls, Vector3(-3.425,0,4.425), Vector3(-3.425,0,-4.425))
@@ -41,7 +41,9 @@ func build(room: Node3D, morning: bool) -> void:
 	_wall(walls, Vector3(3.425,0,4.425), Vector3(1.60,0,4.425))
 	_wall(walls, Vector3(1.60,2.345,4.425), Vector3(-.10,2.345,4.425), .345)
 	walls.quad(Vector3(-3.425,2.69,-4.425),Vector3(3.425,2.69,-4.425),Vector3(3.425,2.69,4.425),Vector3(-3.425,2.69,4.425),Rect2(0,0,3,3))
-	walls.attach(room, "Painted plaster", MeshArt.material(PLASTER))
+	walls.attach(room, "Painted plaster", _interior_finish(PLASTER, .94))
+
+	_radiator(room)
 
 	for x in [-3.405, 3.405]:
 		_box(Vector3(x,.056,0),Vector3(.045,.112,8.85),PUTTY)
@@ -70,10 +72,10 @@ func build(room: Node3D, morning: bool) -> void:
 	luminous.emission = Color("#dca664")
 	luminous.emission_energy_multiplier = .5
 	shade.attach(room,"Desk lamp inner diffuser",luminous)
-	_light(room,"Lamp pool over shift note",Vector3(1.25,1.382,-4.04),Color("#ffd0a0"),1.65,2.05)
-	_light(room,"Apartment exit jamb",Vector3(1.08,2.06,3.38),Color("#e7ccae"),.47,4.2)
-	_light(room,"Night window fill",Vector3(.06,1.87,-3.95),Color("#abcadd") if morning else Color("#82a8da"),
-		.75 if morning else .53,3.8)
+	_light(room,"Lamp pool over shift note",Vector3(1.25,1.382,-4.04),Color("#ffdab6"),1.68,2.12)
+	_light(room,"Apartment exit jamb",Vector3(1.08,2.06,3.38),Color("#e6e5dc"),.56,4.0)
+	_light(room,"Night window fill",Vector3(.06,1.87,-3.95),Color("#abcadd") if morning else Color("#90b3e4"),
+		.76 if morning else .64,3.65)
 
 func target(parent: Node3D, id: String) -> void:
 	var art := MeshArt.new()
@@ -81,8 +83,8 @@ func target(parent: Node3D, id: String) -> void:
 		"apartment_exit":
 			art.box(Vector3.ZERO,Vector3(1.28,2.28,.12),MeshArt.tile(DOOR))
 			for y in [-.53,.44]:
-				art.box(Vector3(0,y,-.062),Vector3(.93,.73,.024),MeshArt.tile(WALNUT))
-				art.box(Vector3(0,y,-.08),Vector3(.84,.64,.024),MeshArt.tile(DOOR))
+				art.box(Vector3(0,y,-.062),Vector3(.93,.73,.024),MeshArt.tile(PUTTY))
+				art.box(Vector3(0,y,-.08),Vector3(.84,.64,.024),MeshArt.tile(PUTTY))
 			art.box(Vector3(.49,-.10,-.085),Vector3(.085,.16,.028),MeshArt.tile(STEEL))
 			art.box(Vector3(.48,-.08,-.131),Vector3(.13,.045,.09),MeshArt.tile(BRASS))
 		"shift_read", "epilogue_phone":
@@ -111,6 +113,25 @@ func target(parent: Node3D, id: String) -> void:
 		"vest_taken":
 			_vest(art)
 	art.attach(parent, id, finish)
+
+static func _interior_finish(texture: Texture2D, roughness: float) -> StandardMaterial3D:
+	var material := MeshArt.material(texture, roughness)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return material
+
+func _radiator(room: Node3D) -> void:
+	var iron := MeshArt.new()
+	for rib in 11:
+		var x := -.63 + .123 * float(rib)
+		iron.box(Vector3(x,.46,-4.29),Vector3(.094,.58,.145))
+	for y in [.20,.72]:
+		iron.box(Vector3(-.015,y,-4.302),Vector3(1.36,.052,.101))
+	for x in [-.51,.49]:
+		iron.box(Vector3(x,.135,-4.277),Vector3(.078,.17,.11))
+	var finish_iron := StandardMaterial3D.new()
+	finish_iron.albedo_color = Color("#a7a99d")
+	finish_iron.roughness = .71
+	iron.attach(room, "Enamel radiator", finish_iron)
 
 func _wall(art: RefCounted, a: Vector3, b: Vector3, height := 2.69) -> void:
 	var up := Vector3.UP * height
