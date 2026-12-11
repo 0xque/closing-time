@@ -131,7 +131,7 @@ func _build_badge() -> void:
 	_badge = _outlined("", 20, Color(0.92, 0.91, 0.87, 0.8))
 	_pin(_badge, 1.0, 1.0, -28 - 300, -24, 300)
 	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint = _outlined("< > switch   Up/Down scroll   R reply   M silent   V transcript   Tab close", 18, Color(0.92, 0.91, 0.87, 0.6))
+	_hint = _outlined("Arrows read   R/Enter reply   M silent   V transcript   Tab/Esc close", 18, Color(0.92, 0.91, 0.87, 0.6))
 	_pin(_hint, 1.0, 1.0, -28 - 700, -24, 700)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.visible = false
@@ -323,27 +323,37 @@ func _sync_rig() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(GameInput.PHONE, false, true):  # exact match: Alt+Tab to another window is not the phone
+	if event.is_action_pressed(GameInput.PHONE, false, true):  # don't catch Alt+Tab
 		toggle()
-	elif open and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_R,KEY_M,KEY_V]:
-		match event.physical_keycode:
-			KEY_R: _reply()
+		get_viewport().set_input_as_handled()
+		return
+	if not open:
+		return
+	if event.is_action_pressed(GameInput.PHONE_NEXT):
+		_switch(1)
+	elif event.is_action_pressed(GameInput.PHONE_PREV):
+		_switch(-1)
+	elif GameInput.pressed_key(event, true) in [KEY_UP, KEY_DOWN]:
+		_scroll_by(-SCROLL_STEP if GameInput.pressed_key(event, true) == KEY_UP else SCROLL_STEP)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_scroll_by(-SCROLL_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else SCROLL_STEP)
+	else:
+		match GameInput.pressed_key(event):
+			KEY_R, KEY_ENTER, KEY_KP_ENTER:
+				_reply()
 			KEY_M:
 				silent = not silent
 				_render()
 			KEY_V:
 				transcript_enabled = not transcript_enabled
 				_render()
-		get_viewport().set_input_as_handled()
-	elif open and event.is_action_pressed(GameInput.PHONE_NEXT):
-		_switch(1)
-	elif open and event.is_action_pressed(GameInput.PHONE_PREV):
-		_switch(-1)
-	elif open and event is InputEventKey and event.pressed and (event.keycode == KEY_UP or event.keycode == KEY_DOWN):
-		_scroll_by(-SCROLL_STEP if event.keycode == KEY_UP else SCROLL_STEP)
-		get_viewport().set_input_as_handled()
-	elif open and event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		_scroll_by(-SCROLL_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else SCROLL_STEP)
+			_:
+				# World interaction and dialogue numbers do not leak through the raised phone.
+				if not event.is_action_pressed(GameInput.INTERACT) \
+						and not event.is_action_pressed(GameInput.INSPECT) \
+						and not event.is_action_pressed(GameInput.DROP):
+					return
+	get_viewport().set_input_as_handled()
 
 func _scroll_by(pixels: int) -> void:
 	if transcript_enabled and _transcript != null:

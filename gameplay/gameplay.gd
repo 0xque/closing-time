@@ -77,6 +77,8 @@ func setup(world_root: Node3D, player_body: CharacterBody3D, auto := true) -> vo
 	SetDressing.new().build(self)
 	flow = FlowUI.new().setup(self)
 	add_child(flow)
+	player.keyboard_look_blocked = func() -> bool:
+		return phone_ui.open or hud.choices_visible() or security.cctv.viewing or flow.mode != "none"
 	director.threat.ending.connect(func(kind): flow.show_ending(director.production.outcome_for(kind) if director.production != null else kind))
 	flow.retry_requested.connect(retry)
 	flow.start_requested.connect(begin_shift)
@@ -109,10 +111,16 @@ func begin_shift() -> void:
 		save_checkpoint("shift_start")
 
 func _unhandled_input(event: InputEvent) -> void:
+	if flow.mode != "none" or phone_ui.open or security.cctv.viewing:
+		return
 	for i in GameInput.CHOICES.size():
-		if event.is_action_pressed(GameInput.CHOICES[i]):
-			dialogue.choose(i)
-	if event.is_action_pressed(GameInput.INTERACT) and interactor.focus == null:
+		if event.is_action_pressed(GameInput.CHOICES[i]) and dialogue.choose(i):
+			get_viewport().set_input_as_handled()
+			return
+	if GameInput.is_confirm(event) and dialogue.is_active() and dialogue.current_choices.is_empty():
+		dialogue.skip()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(GameInput.INTERACT) and interactor.focus == null:
 		dialogue.skip()
 
 func spawn_product(id: String, at) -> Product:

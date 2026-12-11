@@ -8,17 +8,26 @@ const WagonArt = preload("res://scenes/opening/wagon_art.gd")
 const RoadArt = preload("res://scenes/route9/route9_art.gd")
 const DRIVER_EYE := Vector3(-.38,1.19,.10)
 const DRIVER_PITCH := -.20
+const CRUISE_SPEED := 16.0
+const LANE_LIMIT := 1.35
+const SIGN_READ_HOLD := 3.2
+const PARK_DISTANCE := 430.0
+const PARK_SPEED := 2.0
 const WIPER_PARK := -.055
 const WIPER_SWEEP := -1.18
 var progress := Progress.new()
 var travelled := 0.0
 var speed := 0.0
 var lateral := 0.0
+var lateral_velocity := 0.0
+var steer_visual := 0.0
+var sign_read_remaining := 0.0
 var radio_on := false
 var wipers_on := true
 var wiper_clock := 0.0
 var finishing := false
 var car: Node3D
+var driver_camera: Camera3D
 var wheel: Node3D
 var wiper: Node3D
 var speed_needle: Node3D
@@ -41,37 +50,73 @@ func _ready() -> void:
 	_build_audio()
 	add_child(OpeningPause.new())
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if finishing or car == null:
 		return
 	var throttle := Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
 	var brake := Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
-	var steer := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
-	var target_speed := 16.0 if throttle else 0.0
-	speed = move_toward(speed, 0.0 if brake else target_speed, delta * (12.0 if brake else 4.0))
-	lateral = clampf(lateral + steer * delta * speed * .20, -1.35, 1.35)
-	travelled = minf(LENGTH, travelled + speed * delta)
+	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
+	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
+	_step_driving(delta, throttle, brake, float(right) - float(left))
+
+func _step_driving(delta: float, throttle: bool, brake: bool, steer: float) -> void:
+	var previous_speed := speed
+	if brake:
+		speed = move_toward(speed, 0.0, delta * 13.5)
+	elif throttle:
+		speed = move_toward(speed, CRUISE_SPEED, delta * lerpf(5.6, 2.55, speed / CRUISE_SPEED))
+	else:
+		# Coasting keeps momentum; S/Down is a deliberate, much quicker stop.
+		speed = move_toward(speed, 0.0, delta * (2.65 + speed * .09))
+
+	# At the lane edge only outward steering is attenuated. A correction
+	# toward the road center stays responsive even after holding a turn.
+	var room := LANE_LIMIT - lateral * signf(steer)
+	var grip := lerpf(.32, 1.0, smoothstep(0.0, .56, room))
+	var target_lateral_speed := steer * minf(speed * .30, 3.65) * grip
+	lateral_velocity = lerpf(lateral_velocity, target_lateral_speed,
+		1.0 - exp(-delta * (11.0 if steer != 0.0 else 16.0)))
+	if speed < .05:
+		lateral_velocity = 0.0
+	var next_lateral := lateral + lateral_velocity * delta
+	lateral = clampf(next_lateral, -LANE_LIMIT, LANE_LIMIT)
+	if lateral != next_lateral:
+		lateral_velocity = 0.0
+	travelled = minf(LENGTH, travelled + (previous_speed + speed) * .5 * delta)
+
 	var center := _center(travelled)
 	var next := _center(travelled + 2.0)
 	car.position = Vector3(center + lateral,0,-travelled)
-	car.rotation.y = atan2(-(next-center),2.0)
-	wheel.rotation.z = lerpf(wheel.rotation.z, -steer*.55, minf(1.0,delta*5.0))
+	car.rotation.y = atan2(-(next-center),2.0) - atan2(lateral_velocity, maxf(6.0, speed)) * .28
+	steer_visual = lerpf(steer_visual, steer, 1.0 - exp(-delta * 11.0))
+	wheel.rotation.z = -steer_visual * .62
+	var motion := smoothstep(0.0, 8.0, speed)
+	driver_camera.rotation.z = lerpf(driver_camera.rotation.z, -steer_visual * motion * .016,
+		1.0 - exp(-delta * 7.0))
+	var pitch_target := DRIVER_PITCH - .012 if brake and previous_speed > .4 else DRIVER_PITCH
+	driver_camera.rotation.x = lerpf(driver_camera.rotation.x, pitch_target, 1.0 - exp(-delta * 6.0))
 	speed_needle.rotation.z = deg_to_rad(211.0 - speed * 2.237 * 4.0)
 	wiper_clock = fposmod(wiper_clock+delta,3.2) if wipers_on else 0.0
 	var sweep := .5-.5*cos(TAU*minf(wiper_clock/1.38,1.0))
 	wiper.rotation.z = lerpf(WIPER_PARK,WIPER_SWEEP,sweep)
-	engine.pitch_scale = .72 + speed/25.0
-	if travelled >= 120.0 and travelled < 155.0:
-		caption_label.text = "The bypass had been open for three years. Hardly anyone took the old road anymore.  [E] Read sign"
-	elif travelled >= 330.0 and travelled < 390.0:
-		caption_label.text = "There was Marlow's, at the end of the tree line."
-	elif travelled >= 430.0:
-		caption_label.text = "Pull in and stop.  [E] Park at Marlow's"
-	else:
-		caption_label.text = "Local radio: light rain overnight." if radio_on else ""
-	status.text = "ROUTE 9     10:52 PM\n%02d mph    %d m to Marlow's" % [int(speed*2.237), int(LENGTH-travelled)]
+	engine.pitch_scale = lerpf(engine.pitch_scale, .72 + speed/25.0, 1.0 - exp(-delta * 6.0))
+	sign_read_remaining = maxf(0.0, sign_read_remaining - delta)
+	_update_instruments()
 	if travelled >= LENGTH and speed <= .4:
 		_arrive()
+
+func _update_instruments() -> void:
+	if travelled >= PARK_DISTANCE:
+		caption_label.text = "[E] Park at Marlow’s" if speed <= PARK_SPEED else "Brake [S / ↓] to park at Marlow’s."
+	elif sign_read_remaining > 0.0:
+		caption_label.text = "Through traffic: use the new bypass."
+	elif travelled >= 120.0 and travelled < 155.0 and not progress.events.has("bypass_sign"):
+		caption_label.text = "The old road was quiet.   [E] Read the bypass sign"
+	elif travelled >= 330.0 and travelled < 390.0:
+		caption_label.text = "Marlow’s, at the end of the tree line."
+	else:
+		caption_label.text = "Local radio: light rain overnight." if radio_on else ""
+	status.text = "ROUTE 9     10:52 PM\n%02d mph    %d m to Marlow’s" % [int(speed*2.237), int(LENGTH-travelled)]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -81,19 +126,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_arrive()
 		KEY_R:
+			get_viewport().set_input_as_handled()
 			radio_on = not radio_on
 			if radio_on:
 				progress.record("radio_tuned")
 				OpeningCheckpoint.write(progress.snapshot())
 		KEY_T:
+			get_viewport().set_input_as_handled()
 			wipers_on = not wipers_on
 			windshield.set_shader_parameter("wipers_active",wipers_on)
 		KEY_E:
+			get_viewport().set_input_as_handled()
 			if travelled >= 120.0 and travelled < 155.0:
 				progress.record("bypass_sign")
 				OpeningCheckpoint.write(progress.snapshot())
-				caption_label.text = "Through traffic: use the new bypass."
-			elif travelled >= 430.0 and speed <= 2.0:
+				sign_read_remaining = SIGN_READ_HOLD
+				_update_instruments()
+			elif travelled >= PARK_DISTANCE and speed <= PARK_SPEED:
 				_arrive()
 
 func _arrive() -> void:
@@ -119,12 +168,12 @@ func _build_road() -> void:
 func _build_car() -> void:
 	car = Node3D.new()
 	add_child(car)
-	var camera := Camera3D.new()
-	camera.position = DRIVER_EYE
-	camera.rotation.x = DRIVER_PITCH
-	camera.fov = 75
-	camera.current = true
-	car.add_child(camera)
+	driver_camera = Camera3D.new()
+	driver_camera.position = DRIVER_EYE
+	driver_camera.rotation.x = DRIVER_PITCH
+	driver_camera.fov = 75
+	driver_camera.current = true
+	car.add_child(driver_camera)
 	var wagon := WagonArt.install(car)
 	wheel = wagon.get_node("SteeringWheel")
 	wheel.position.y += .025
@@ -161,9 +210,9 @@ func _build_ui() -> void:
 	status.add_theme_font_size_override("font_size",20)
 	root.add_child(status)
 	caption_label = Label.new()
-	caption_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	caption_label.offset_left = -420
-	caption_label.offset_right = 420
+	caption_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption_label.offset_left = 24
+	caption_label.offset_right = -24
 	caption_label.offset_top = -112
 	caption_label.offset_bottom = -60
 	caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -171,15 +220,16 @@ func _build_ui() -> void:
 	caption_label.add_theme_font_size_override("font_size",21)
 	root.add_child(caption_label)
 	var controls := Label.new()
-	controls.text = "W/S accelerate/brake   A/D steer   R radio   T wipers"
+	controls.text = "WASD or ↑ ↓ ← → to drive\nR radio   T wipers"
 	controls.position = Vector2(24,86)
 	controls.add_theme_font_size_override("font_size",17)
 	root.add_child(controls)
 	skip = Button.new()
 	skip.text = "Skip drive [Enter]"
-	skip.position = Vector2(24,120)
+	skip.position = Vector2(24,143)
 	skip.pressed.connect(_arrive)
 	root.add_child(skip)
+	_update_instruments()
 
 func _build_audio() -> void:
 	engine = AudioStreamPlayer.new()

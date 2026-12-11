@@ -37,13 +37,14 @@ or open `project.godot` in Godot and hit **Run**.
 
 | keys | what they do |
 | --- | --- |
-| WASD + mouse | move and look |
+| WASD + mouse or arrows | move and look; arrows work without mouse capture |
 | Shift | run (Leon hears it) |
 | E | use, scan, talk, or hide |
 | F | inspect something |
 | Q | put an item down |
-| 1 / 2 / 3 | pick a reply |
-| Tab | check your phone |
+| Up / Down, then Enter or E | pick the highlighted dialogue reply (or use 1 / 2 / 3 directly) |
+| Up / Down, Home / End, Enter | move between menu items and activate |
+| Tab | check your phone; arrows switch/read, R or Enter replies, Tab/Esc closes |
 | T | phone light |
 | C | bring up the shift list |
 | G | open the guide |

@@ -282,7 +282,7 @@ func _guide_body() -> String:
 		if str(current.hint) != "":
 			now += "\n" + str(current.hint)
 	return ("Your current objective appears under the clock when it changes, and again if you stall. Press C for the shift list. Each step tells you the room, landmark, and button to use.\n\n" +
-		"%s\n\nCONTROLS\nWASD  move     Mouse  look     Shift  run\nE  use / scan / talk     F  inspect     Q  put down\nTab  phone     T  phone light     C  shift list     1 / 2 / 3  reply\nEsc  pause     G  open this guide") % now
+		"%s\n\nCONTROLS\nWASD  move     Mouse / arrows  look     Shift  run\nE  use / scan / talk     F  inspect     Q  put down\nTab  phone     T  phone light     C  shift list     1 / 2 / 3  reply\nEsc  pause     G  open this guide") % now
 
 func _close_guide() -> void:
 	if _guide_return == "title":
@@ -399,7 +399,7 @@ func hide_all() -> void:
 
 func show_title() -> void:
 	_clear_buttons()
-	_present("title", "CLOSING TIME", "A MARLOW'S MARKET STORY", "WASD move   E use   F look   Q put down   Tab phone   C list   G guide   Esc pause")
+	_present("title", "CLOSING TIME", "A MARLOW'S MARKET STORY", "WASD move   Mouse/arrows look   E use   Tab phone   Esc pause")
 	var first := _button("start", "New Game", func(): _begin(false))
 	if SaveGame.exists() or (game.persist_saves and not OpeningCheckpoint.read().is_empty()):
 		_button("continue", "Continue", func(): _begin(true))
@@ -457,6 +457,25 @@ func show_ending(kind: String) -> void:
 	_button("quit", "Quit", func(): quit_requested.emit())
 	first.grab_focus()
 
+## Explicit ordered menu focus works regardless of viewport geometry or mouse position.
+func _input(event: InputEvent) -> void:
+	if mode == "none" or not _root.visible:
+		return
+	var key := GameInput.pressed_key(event, true)
+	if not key in [KEY_UP, KEY_DOWN, KEY_HOME, KEY_END]:
+		return
+	var buttons := _buttons.get_children().filter(func(node): return node is Button and node.visible and not node.disabled)
+	if buttons.is_empty():
+		return
+	var at := buttons.find(get_viewport().gui_get_focus_owner())
+	match key:
+		KEY_HOME: at = 0
+		KEY_END: at = buttons.size() - 1
+		KEY_UP: at = buttons.size() - 1 if at < 0 else posmod(at - 1, buttons.size())
+		KEY_DOWN: at = posmod(at + 1, buttons.size())
+	buttons[at].grab_focus()
+	get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(GameInput.GUIDE):
 		if mode == "guide":
@@ -469,8 +488,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			show_guide("game")
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if mode == "pause":
+	if GameInput.pressed_key(event) == KEY_ESCAPE:
+		if mode == "none" and game.phone_ui.open:
+			game.phone_ui.toggle()
+			get_viewport().set_input_as_handled()
+		elif mode == "pause":
 			hide_all()
 			get_viewport().set_input_as_handled()
 		elif mode == "guide":

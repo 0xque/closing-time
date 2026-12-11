@@ -37,6 +37,7 @@ func _ready() -> void:
 	player = CharacterBody3D.new()
 	player.set_script(Player)
 	player.manage_mouse_capture = not epilogue.is_empty()
+	player.keyboard_look_blocked = func() -> bool: return leaving or is_instance_valid(prologue)
 	# Start in the clear central aisle, close enough to read the room's furniture.
 	# Keep the original 75 degree gameplay lens and full movement controls.
 	player.position = Vector3(-.55,.05,-.15)
@@ -62,8 +63,8 @@ func _physics_process(_delta: float) -> void:
 	if player == null or leaving or is_instance_valid(prologue):
 		return
 	selected = ""
-	if epilogue.is_empty() and OS.has_feature("web") and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		prompt.text = "Click to look"
+	if epilogue.is_empty() and OS.has_feature("web") and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not player.keyboard_navigation:
+		prompt.text = "Arrow keys to look  /  Click for mouse"
 		return
 	var camera: Camera3D = player.camera
 	var origin := camera.global_position
